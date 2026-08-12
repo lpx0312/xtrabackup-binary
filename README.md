@@ -16,6 +16,7 @@
 
 | PXB 版本 | glibc | boost | 架构 | 适用场景 |
 |----------|-------|-------|------|---------|
+| 8.4.0-6 | 2.17(CentOS 7)/ 2.28(Rocky 8) | 自动识别 | amd64 + arm64 | 最新(MySQL 8.4) |
 | 8.0.35-36 | 2.17(CentOS 7)/ 2.28(Rocky 8) | 1.77.0 | amd64 + arm64 | 主流(MySQL 8.0) |
 | 2.4.29 | 2.17(CentOS 7)/ 2.28(Rocky 8) | 1.59.0 | amd64 + arm64 | 老版本(MySQL 5.7) |
 
@@ -236,7 +237,7 @@ xtrabackup-binary/
 
 ## 已知限制
 
-- 全部 4 组合(PXB 8.0.35-36 / 2.4.29 × glibc 2.17 / 2.28)的 amd64 + arm64 均已构建通过
+- 全部组合(PXB 8.4.0-6 / 8.0.35-36 / 2.4.29 × glibc 2.17 / 2.28)的 amd64 + arm64 均已构建通过
 - **CI 所需仓库配置**(已配好):Variables `ALIYUN_REGISTRY` / `ALIYUN_NAME_SPACE` / `ALIYUN_REGISTRY_USER`,Secret `ALIYUN_REGISTRY_PASSWORD`
 
 ## 参考链接

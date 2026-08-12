@@ -38,7 +38,7 @@ xtrabackup-binary/
   PXB 2.4 / 8.0+),区别只在源码/boost 的获取方式(curl 下载 vs COPY 本地)。
   > ⚠️ 当前两份脚本是**手动保持同步**的副本,仓库里没有"根目录主脚本"。改其中一份时,
   > 必须同步另一份(见 [迭代测试 SOP 第 9 步](#第-9-步回填验证通过后更新-dockerfile--脚本)
-  > 与 [已知差异与待改进](#已知差异与待改进))。
+  > 与 [已知差异与待改进](#已知差异与待改进)。
 - 二进制文件(源码包、boost 包)**不提交仓库**,由 `download.sh` 按需下载。
 
 ## 各目录角色速查
@@ -179,8 +179,13 @@ GitHub 仓库 **Settings → Variables / Secrets**(已在 `lpx0312/xtrabackup-bi
   `prctl was not declared`,`pxb-build-binary.sh` 已内置条件 patch(`XB_VERSION_MAJOR < 8`
   且 `uname -m == aarch64` 时触发,不区分 glibc 版本;给 `sql/mysqld.cc` 补
   `#include <sys/prctl.h>`)。PXB 8.0 / amd64 无此问题。
+- **glib2.17 基础镜像自编译 OpenSSL 1.1.1**:CentOS 7 自带 OpenSSL 1.0.2 缺 `SSL_set1_host`
+  等 1.1.0+ API,PXB 8.4+(libkmip 的 `NetClientOpenSSL.cpp`)在 1.0.2 下编译失败。
+  `base/Dockerfile-glib2.17` 用 `ARG OPENSSL_VERSION`(默认 `1.1.1w`)从源码编译到
+  `/usr/local/openssl-1.1`;`pxb-build-binary.sh` 检测到该目录存在时 cmake 加
+  `-DWITH_SSL=/usr/local/openssl-1.1`(glib2.28 无此目录,走系统 1.1.1,行为不变)。
 - glib2.17 的 `base/Dockerfile-glib2.17` 基于 `centos:7.9.2009`,Docker Hub 只有 amd64,
-  但 Dockerfile 已用 vault `altarch` 源适配 arm64,**实测四组合(2 PXB × 2 glib)amd64+arm64 全部通过**。
+  但 Dockerfile 已用 vault `altarch` 源适配 arm64,**实测三版本(PXB 8.4/8.0/2.4)× 2 glib 的 amd64+arm64 全部通过**。
 - arm64 走**原生 runner** `ubuntu-24.04-arm`(不走 QEMU),编译约 20 分钟,与 amd64 并行,不互相阻塞。
 
 ## 为什么需要"临时容器手动验证"
@@ -456,15 +461,16 @@ docker rm tmp
      RUNPATH 不会,影响库依赖库的场景。
 
 3. **NEEDED 改成无版本号 + SONAME 改成无版本号**(对齐官方)
-   - 二进制的 NEEDED 从 `libssl.so.10` → `libssl.so`(用 `--replace-needed`)
+   - 二进制的 NEEDED 从 `libssl.so.10`(或 `libssl.so.1.1`,取决于编译用哪个 OpenSSL)→ `libssl.so`(用 `--replace-needed`)
    - 库文件的 SONAME 也改成 `libssl.so`(用 `--set-soname`)
-   - lib/private 里建无版本号软链:`libssl.so -> libssl.so.1.0.2k`
+   - lib/private 里建无版本号软链:`libssl.so -> libssl.so.1.0.2k`(或 `libssl.so.1.1`)
    - **三者必须同时改**,否则会段错误(NEEDED 找得到文件但 SONAME 不匹配)。
    - replace_libs 要覆盖 `bin/`、`lib/`、`lib/plugin/`、`lib/private/`(库会相互依赖,
      如 libssl 依赖 libcrypto)。
 
 4. **ssl/crypto 必须收集到 lib/private**(白名单含 `libssl.so libcrypto.so`)
-   - 否则跨发行版会缺库(CentOS7 编的依赖 `libssl.so.10`,KylinV10 只有 `libssl.so.1.1`)。
+   - 否则跨发行版会缺库(glib2.17 编的链接编译镜像自带的 OpenSSL,glib2.28 链接 1.1.1;
+     目标机系统库版本不一定相同)。
    - 官方包就是这么做的(glibc2.17 包自带 ssl,任何机器都能跑)。
 
 5. **boost 版本自动识别**:网络版从 `cmake/boost.cmake` 读 `BOOST_PACKAGE_NAME`,
@@ -488,13 +494,14 @@ docker rm tmp
 
 ## 版本/路径速查
 
-| 项 | 8.0.35-36 | 2.4.29 | 8.4.x(CI 可构建) |
+| 项 | 8.0.35-36 | 2.4.29 | 8.4.x(已发布 8.4.0-6) |
 |----|-----------|--------|------------------|
 | MySQL 基线 | 8.0.35 | 5.7.44 | 8.4.0 |
 | `MYSQL_VERSION` 文件 | 有 | **无**(版本号全用 XB_VERSION) | 有 |
 | boost 需求 | 1.77.0(`.tar.bz2`) | 1.59.0(`.tar.bz2`) | 自动从 `boost.cmake` 识别 |
 | boost 目录名 | `boost_8.0.35`(MYSQL 版本号) | `boost_2.4.29`(XB 版本号) | 同 8.0 规则 |
 | cmake `DOWNLOAD_BOOST` | 支持 | **不支持**(必须本地提供) | 支持 |
+| OpenSSL 最低版本 | 1.0.2 即可 | 1.0.2 即可 | **需 1.1.1+**(libkmip 用 `SSL_set1_host`;glib2.17 镜像已自编译 1.1.1w) |
 | gcc toolset | gcc-toolset-12(glib2.28) / devtoolset-11(glib2.17 amd64) | devtoolset-11(amd64)/devtoolset-10(arm64) | 同 8.0 |
 | `download.sh` 清单 | ✓ | ✓ | ✗(需自行准备/走网络版) |
 
