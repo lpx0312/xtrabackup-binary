@@ -7,6 +7,7 @@ name: Build Binary & Release
 # 入参:
 #   PXB_VERSION   - PXB 完整版本号(如 8.0.35-36、2.4.29),原样透传给 build/Dockerfile 的 ARG PXB_VERSION
 #   glib_version  - glibc 版本(2.28/2.17),决定用哪个基础镜像
+#   base_img_url  - 基础镜像仓库URL前缀(留空=从 Docker Hub 拉取,可填 ACR 前缀如 registry.cn-hangzhou.aliyuncs.com/lpx03/)
 #
 # 结构(arm64 用原生 runner,不走 QEMU,与 build-base-image.yml 一致):
 #   compile-amd64 - ubuntu-latest(原生 amd64)
@@ -35,6 +36,11 @@ on:
           - '2.28'
           - '2.17'
         default: '2.28'
+      base_img_url:
+        description: '基础镜像仓库URL前缀（留空=Docker Hub，可填 ACR 前缀）'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   # ============================================================
@@ -58,7 +64,7 @@ jobs:
           PXB_VERSION: ${{ github.event.inputs.PXB_VERSION }}
           GLIB_VERSION: ${{ github.event.inputs.glib_version }}
           ARCH: amd64
-          BASE_IMG_URL: ${{ vars.ALIYUN_REGISTRY }}/${{ vars.ALIYUN_NAME_SPACE }}
+          BASE_IMG_URL: ${{ github.event.inputs.base_img_url }}
 
       # 上传 tarball 供 release job 下载(artifact 名带架构,避免冲突)
       - name: Upload Binary Artifact (amd64)
@@ -88,7 +94,7 @@ jobs:
           PXB_VERSION: ${{ github.event.inputs.PXB_VERSION }}
           GLIB_VERSION: ${{ github.event.inputs.glib_version }}
           ARCH: arm64
-          BASE_IMG_URL: ${{ vars.ALIYUN_REGISTRY }}/${{ vars.ALIYUN_NAME_SPACE }}
+          BASE_IMG_URL: ${{ github.event.inputs.base_img_url }}
 
       - name: Upload Binary Artifact (arm64)
         uses: actions/upload-artifact@v4

@@ -8,7 +8,7 @@ set -euo pipefail
 #   PXB_VERSION    - PXB 完整版本号(必填,如 8.0.35-36、2.4.29)
 #   GLIB_VERSION   - glibc 版本(必填,2.17 / 2.28),决定用哪个基础镜像
 #   ARCH           - 目标架构(必填,amd64 / arm64)
-#   BASE_IMG_URL   - 基础镜像仓库 URL(如 registry.cn-hangzhou.aliyuncs.com/lpx03)
+#   BASE_IMG_URL   - 基础镜像仓库URL前缀(留空=从 Docker Hub 拉取,可填 ACR 前缀如 registry.cn-hangzhou.aliyuncs.com/lpx03/)
 #
 # 产物:output/percona-xtrabackup-*.tar.gz(文件名自带架构与 glibc 后缀,
 #       由 pxb-build-binary.sh 内部 uname -m / ldd --version 产生)
@@ -17,7 +17,8 @@ set -euo pipefail
 PXB_VERSION="${PXB_VERSION:?ERROR: 必须设置 PXB_VERSION(如 8.0.35-36)}"
 GLIB_VERSION="${GLIB_VERSION:?ERROR: 必须设置 GLIB_VERSION(2.17 或 2.28)}"
 ARCH="${ARCH:?ERROR: 必须设置 ARCH(amd64 或 arm64)}"
-BASE_IMG_URL="${BASE_IMG_URL:?ERROR: 必须设置 BASE_IMG_URL(ACR 仓库 URL)}"
+# 基础镜像仓库URL前缀,留空=从 Docker Hub 拉取(与 xy-dockerfile 流水线约定一致)
+BASE_IMG_URL="${BASE_IMG_URL:-}"
 
 case "$ARCH" in
     amd64|arm64) ;;
@@ -35,13 +36,13 @@ echo "============================================"
 echo "  PXB 版本:    ${PXB_VERSION}"
 echo "  glibc 版本:  ${GLIB_VERSION}"
 echo "  目标架构:    ${ARCH} (${PLATFORM})"
-echo "  基础镜像:    ${BASE_IMG_URL}/${BASE_SYSTEM_VERSION}"
+echo "  基础镜像:    ${BASE_IMG_URL}${BASE_SYSTEM_VERSION}"
 echo "============================================"
 
 # 先拉基础镜像(明确失败点;buildx 也会拉,但单独拉能让错误更清晰)
 echo ""
 echo ">>> 拉取基础镜像..."
-docker pull "${BASE_IMG_URL}/${BASE_SYSTEM_VERSION}"
+docker pull "${BASE_IMG_URL}${BASE_SYSTEM_VERSION}"
 
 # 单架构构建,--load 载入本地 docker,再用 docker create + docker cp 提取产物。
 # 之前用 --output type=local 直接提取,但 buildx 的 docker-container 驱动下 buildkitd

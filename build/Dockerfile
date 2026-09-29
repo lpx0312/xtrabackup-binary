@@ -17,24 +17,26 @@
 #   └── ci-build-image.sh
 #
 # 构建示例:
-#   # PXB 8.0.35-36 on glib2.28
+#   # PXB 8.0.35-36 on glib2.28(基础镜像留空默认从 Docker Hub 拉)
 #   docker build -f Dockerfile \
-#       --build-arg BASE_IMAGE=xtrabackup:base-glib-2.28 \
+#       --build-arg BASE_SYSTEM_VERSION=xtrabackup:base-glib-2.28 \
 #       --build-arg PXB_VERSION=8.0.35-36 \
 #       -t xtrabackup:8.0.35-36-glib2.28 .
 #
-#   # PXB 2.4.29 on glib2.17
+#   # PXB 2.4.29 on glib2.17(基础镜像从 ACR 拉:URL 前缀带尾斜杠)
 #   docker build -f Dockerfile \
-#       --build-arg BASE_IMAGE=xtrabackup:base-glib-2.17 \
+#       --build-arg BASE_IMG_URL=registry.cn-hangzhou.aliyuncs.com/lpx03/ \
+#       --build-arg BASE_SYSTEM_VERSION=xtrabackup:base-glib-2.17 \
 #       --build-arg PXB_VERSION=2.4.29 \
 #       -t xtrabackup:2.4.29-glib2.17 .
 ###############################################################################
 
 # 基础镜像(已装好编译依赖 + patchelf 0.19.1)
+# BASE_IMG_URL 为仓库URL前缀,留空=从 Docker Hub 拉取;填 ACR 时带尾斜杠(如 registry.cn-hangzhou.aliyuncs.com/lpx03/)
 ARG BASE_SYSTEM_VERSION=xtrabackup:base-glib-2.28
-ARG BASE_IMG_URL="registry.cn-hangzhou.aliyuncs.com/lpx03"
+ARG BASE_IMG_URL=""
 
-FROM ${BASE_IMG_URL}/${BASE_SYSTEM_VERSION}
+FROM ${BASE_IMG_URL}${BASE_SYSTEM_VERSION}
 
 WORKDIR /root
 

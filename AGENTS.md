@@ -46,11 +46,11 @@ xtrabackup-binary/
 | 目录 | 源码获取 | 基础镜像来源 | 典型场景 |
 |------|---------|-------------|---------|
 | `base/` | — | 自建(从 Rocky/CentOS 官方镜像起步) | 产出可复用编译环境 |
-| `build/` | 构建时 curl 下载 | **从 ACR 拉**(`${BASE_IMG_URL}/${BASE_SYSTEM_VERSION}`) | GitHub Actions / 有外网 |
+| `build/` | 构建时 curl 下载 | **留空默认 Docker Hub 拉,可填 ACR 前缀**(`${BASE_IMG_URL}${BASE_SYSTEM_VERSION}`) | GitHub Actions / 有外网 |
 | `build-offline/` | COPY 本地 `sources/` | **本地 tag**(`--build-arg BASE_IMAGE=...`) | 内网/无网/本地快速调试 |
 
 > **本地调试选哪个?** `build-offline/Dockerfile` 接受任意 `BASE_IMAGE`(可以是本地 `docker build`
-> 出来的 tag),最省事;`build/Dockerfile` 走 ACR,适合 CI。两者打包产物一致。
+> 出来的 tag),最省事;`build/Dockerfile` 基础镜像留空默认走 Docker Hub(可填 ACR 前缀),适合 CI。两者打包产物一致。
 
 ## CI/CD 流水线
 
@@ -87,7 +87,7 @@ build-base-image.yml          build-binary.yml              build-image.yml
 
 ### 2. `build-binary.yml` —— 编译 + 发版(只做二进制,不碰镜像)
 
-入参:`PXB_VERSION`(完整版本号,描述提示 8.0.35-36/2.4.29)、`glib_version`。
+入参:`PXB_VERSION`(完整版本号,描述提示 8.0.35-36/2.4.29)、`glib_version`、`base_img_url`(基础镜像仓库URL前缀,留空=Docker Hub,可填 ACR 前缀)。
 三个 job,**纯编译 + 发 Release**,镜像构建已拆到 `build-image.yml`:
 
 | job | runner | 职责 |
@@ -157,7 +157,7 @@ build-base-image.yml          build-binary.yml              build-image.yml
 | `GLIB_VERSION` | glibc 版本,决定 `base-glib-<X>` 基础镜像 | CI 输入(`2.28`/`2.17`) |
 | `ARCH` | 目标架构(各 job 静态写入:compile-amd64 传 `amd64`,compile-arm64 传 `arm64`) | `amd64` / `arm64` |
 | `ZONE` | 区域加速:空=官方源;`cn`=南大镜像 | build-base-image CI 输入(透传给 Dockerfile 的 `ARG ZONE`) |
-| `BASE_IMG_URL` | 基础镜像仓库 URL | `${ACR}/${NS}` |
+| `BASE_IMG_URL` | 基础镜像仓库URL前缀 | 留空=从 Docker Hub 拉;CI 默认空,可填 ACR 前缀(带尾斜杠) |
 | `ALIYUN_REGISTRY` | ACR 地址 | repo var |
 | `ALIYUN_NAME_SPACE` | ACR 命名空间 | repo var |
 | `ALIYUN_REGISTRY_USER` / `_PASSWORD` | ACR 登录 | repo var / **secret** |
@@ -407,12 +407,14 @@ docker build -f Dockerfile \
     --build-arg BOOST_TARBALL=boost_1_77_0.tar.bz2 \
     -t xtrabackup:8.0.35-36-glib2.28 .
 
-# === 网络版(CI 用:基础镜像从 ACR 拉,构建时 curl 下载源码)===
+# === 网络版(CI 用:构建时 curl 下载源码)===
 # 注意 ARG 与离线版不同:BASE_IMG_URL + BASE_SYSTEM_VERSION 组成基础镜像全名,
-# PXB_VERSION 决定下载哪个版本。基础镜像必须已推到 ACR(或 BASE_IMG_URL 指向本地 registry)。
+# BASE_IMG_URL 留空=从 Docker Hub 拉基础镜像,填 ACR 前缀时带尾斜杠。
+# 注意:xtrabackup:base-glib-* 是自建基础镜像,只存在于 ACR,Docker Hub 无同名镜像 ——
+# 留空仅当基础镜像已同步到 Docker Hub 时可用,否则必须填 ACR 前缀。
 cd ../build
 docker build -f Dockerfile \
-    --build-arg BASE_IMG_URL=registry.cn-hangzhou.aliyuncs.com/lpx03 \
+    --build-arg BASE_IMG_URL=registry.cn-hangzhou.aliyuncs.com/lpx03/ \
     --build-arg BASE_SYSTEM_VERSION=xtrabackup:base-glib-2.28 \
     --build-arg PXB_VERSION=8.0.35-36 \
     -t xtrabackup:8.0.35-36-glib2.28 .
