@@ -220,11 +220,22 @@ xtrabackup-binary/
 ├── build/                # 网络构建(CI 用:构建时 curl 下载源码)
 ├── build-offline/        # 离线构建(本地用:COPY 本地源码,适合无网/内网)
 │   └── sources/download.sh   # 下载脚本(二进制包不入库)
+├── docs/                 # 详细文档(总览/打包原理/版本差异/脚本附录)
 └── .github/workflows/    # 三条 CI 流水线
     ├── build-base-image.yml  # 基础镜像
     ├── build-binary.yml      # 二进制编译 + 发 Release
     └── build-image.yml       # 从 Release 打 Docker 镜像
 ```
+
+## 详细文档
+
+| 文档 | 内容 |
+|------|------|
+| [docs/README.md](docs/README.md) | 文档索引与架构图 |
+| [docs/00-overview.md](docs/00-overview.md) | 项目总览、三条流水线、Release/镜像 tag 规则、使用方法 |
+| [docs/01-portable-binary.md](docs/01-portable-binary.md) | patchelf / RPATH / `lib/private` 自包含打包原理 |
+| [docs/02-version-matrix.md](docs/02-version-matrix.md) | PXB 2.4 / 8.0 / 8.4 的 boost、prctl、OpenSSL 差异 |
+| [docs/09-scripts-appendix.md](docs/09-scripts-appendix.md) | 流水线命令、脚本片段、验证与排障命令 |
 
 ## 技术要点
 

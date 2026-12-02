@@ -3,6 +3,8 @@
 > 本文档记录 Percona XtraBackup 二进制 tarball 的容器化构建方法、CI/CD 流水线,
 > 以及一套 **"基础镜像 + 临时容器手动验证 + 回填"** 的迭代测试 SOP。任何对
 > Dockerfile 或打包脚本的改动,都应按此流程验证通过后再合并。
+>
+> 使用说明、打包原理、版本差异等详细文档见 [docs/README.md](docs/README.md)。
 
 ## 目录结构
 
@@ -22,6 +24,7 @@ xtrabackup-binary/
 │   └── sources/
 │       ├── download.sh           #   下载脚本(提交入库)
 │       └── *.tar.gz/*.tar.bz2    #   由 download.sh 下载,不入库(见"已知差异")
+├── docs/                         # 详细文档(总览/打包原理/版本差异/脚本附录)
 ├── .github/
 │   ├── workflows/
 │   │   ├── build-base-image.yml  # 手动触发: 构建并推送基础镜像(多架构)到 ACR
@@ -29,6 +32,7 @@ xtrabackup-binary/
 │   │   └── build-image.yml       # 手动触发: 从 Release 拉 tarball → 打 Docker 镜像 → 推 ACR
 │   └── actions/setup/            # 复合 action: 清磁盘 + QEMU + buildx
 ├── .gitattributes                # 强制 *.sh/*.yml 用 LF 换行
+├── README.md                     # 使用者快速上手
 └── AGENTS.md                     # 本文档
 ```
 
